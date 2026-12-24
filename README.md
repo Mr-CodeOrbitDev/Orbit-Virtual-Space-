@@ -1,32 +1,48 @@
-# VirtualSpace — Android media testing starter
+# Orbit Virtual Space
 
-এটি একটি non-root Android media-testing starter project। এটি APK ফাইল নির্বাচন করে metadata দেখায়,
-নিজস্ব পরীক্ষামূলক অ্যাপে স্থানীয় ছবি/ভিডিওকে media source হিসেবে ব্যবহার করে এবং Media3 দিয়ে
-ভিডিও প্লেব্যাক/লুপ/রোটেশন নিয়ন্ত্রণ করে।
+A non-root Android media workspace and camera-capability diagnostic starter for Android 8.0+.
 
-## গুরুত্বপূর্ণ সীমাবদ্ধতা
-- এটি VirtualApp/Parallel Space-এর পূর্ণ বিকল্প নয়; arbitrary third-party APK-কে নিরাপদে clone করে
-  আলাদা Android UID/sandbox-এ চালায় না।
-- Android-এর public SDK দিয়ে অন্য অ্যাপের `Camera`/`camera2` Binder বা Surface-এ গোপনে camera feed
-  প্রতিস্থাপন করা যায় না। এই প্রকল্পে media source কেবল নিজের নিয়ন্ত্রিত test app-এ ব্যবহারের জন্য।
-- APK import কেবল metadata inspection; APK execute/install/modify বা signature bypass করে না।
-- Android 13–16-এ scoped storage এবং Photo Picker ব্যবহৃত হয়েছে।
+## Included in this repository
+
+- APK metadata inspection using Android's package parser. APKs are not installed, executed, modified, or cloned.
+- System Photo Picker / Storage Access Framework selection for local images and videos.
+- Media3 video preview with playback controls and repeat mode.
+- Image preview and rotation controls.
+- Runtime diagnostics for declared camera hardware features and the Android Virtual Device / virtual-camera capability APIs when exposed by the device.
+- GitHub Actions debug APK build.
+
+## Virtual camera compatibility: important platform boundary
+
+The app currently provides a **local media preview**, not a system-wide virtual camera. Selecting a video here does not replace the camera feed in IMO, WhatsApp, or another unrelated app.
+
+Android's platform virtual-camera stack is built around a virtual-camera HAL/service, the system VirtualDeviceManager, a virtual-camera owner/producer, and a consumer app using Camera2/CameraX, NDK, or camera1. Availability and access depend on the Android system image, device implementation, and platform permissions. A regular third-party APK cannot add an init service, install a camera HAL, grant itself privileged permissions, or silently replace another app's camera stream.
+
+The capability panel reports what can be detected at runtime. A positive platform capability report is not, by itself, proof that this app has permission to create a virtual device or publish a virtual camera.
+
+## APK import and app isolation
+
+The APK picker is intentionally an inspector only. This project does **not** yet implement a general-purpose Android app virtualization runtime. An APK file cannot be safely cloned into an independent Android UID/sandbox by simply parsing its manifest or launching its activities from this app. A true app-container product requires a separately engineered runtime, package/resource loading, process and storage isolation, lifecycle management, permission mediation, and compatibility work. Android's normal SDK does not let an ordinary app impersonate the package installer or grant another app arbitrary runtime privileges.
+
+Do not describe the current APK inspector as an app clone feature.
 
 ## Build
-1. Android Studio-তে এই ফোল্ডার Open করুন।
-2. JDK 17 নির্বাচন করুন।
-3. Gradle sync করুন।
-4. `app` configuration দিয়ে Run করুন।
 
-প্রয়োজনীয়: Android SDK 35+, NDK/CMake optional (native renderer scaffold)।
+1. Open the repository in Android Studio.
+2. Use JDK 17.
+3. Install Android SDK Platform 35, Build Tools 35.0.0, CMake 3.22.1, and NDK 27.2.12479018.
+4. Sync Gradle and run the `:app` configuration.
 
-## Modules
-- `MainActivity.kt`: Compose UI
-- `ApkInspector.kt`: APK metadata inspection
-- `MediaPicker.kt`: Photo Picker / SAF
-- `MediaPreview.kt`: Media3 playback
-- `NativeBridge.kt`: JNI interface
-- `native_renderer.cpp`: OpenGL ES context/version probe (render pipeline scaffold)
+GitHub Actions builds a debug APK on every push to `main` and on manual dispatch. The artifact is named `VirtualSpace-Debug-APK`.
 
-নিজস্ব camera test app-এ বাস্তব camera output-এর বদলে selected media দেখাতে হলে test app-টির camera abstraction
-নিজস্বভাবে `MediaSource` interface-এ যুক্ত করতে হবে। এটি অন্য অ্যাপের camera API intercept করে না।
+## Project structure
+
+- `MainActivity.kt`: Compose UI and media/APK picker flows.
+- `ApkInspector.kt`: read-only APK metadata inspection.
+- `CameraCapabilityProbe.kt`: non-invasive device and platform capability detection.
+- `MediaPicker.kt`: SAF media selection and metadata.
+- `MediaPreview.kt`: Media3 video and image preview.
+- `NativeBridge.kt` / `native_renderer.cpp`: optional OpenGL ES capability probe scaffold.
+
+## Device verification
+
+The runtime capability report is device-specific. Test on the target phone and check the displayed Virtual Device Manager and virtual-camera capability lines. The debug build alone does not validate camera publishing or compatibility with third-party apps.
