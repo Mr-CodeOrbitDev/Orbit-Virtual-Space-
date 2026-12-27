@@ -1,0 +1,52 @@
+name: Orbit Camera Lab APKs
+
+on:
+  push:
+    branches:
+      - feature/lspatch-camera-replacement
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-camera-lab:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Orbit Camera Lab APKs
+        run: |
+          gradle --no-daemon -p camera-lab :demo-target:assembleDebug :hook-module:assembleDebug
+
+      - name: Upload demo and hook APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-Camera-Lab-APKs
+          path: |
+            camera-lab/demo-target/build/outputs/apk/debug/*.apk
+            camera-lab/hook-module/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
