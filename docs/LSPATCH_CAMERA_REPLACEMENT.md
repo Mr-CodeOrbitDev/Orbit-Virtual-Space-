@@ -1,64 +1,61 @@
-# LSPatch Camera Replacement — implementation plan
+# Orbit Camera Lab: non-root LSPatch proof of concept
 
-## Status
+## What is implemented
 
-Planning scaffold only. No camera-hook implementation is claimed by this document.
+This standalone Android project builds two debug APKs:
 
-Target branch: `feature/lspatch-camera-replacement`
+- `demo-target`: an Orbit-owned Camera1 test app. It opens the physical camera, registers a Camera1 preview callback, decodes the callback's NV21 frames, and displays the callback output separately from the physical Surface preview.
+- `hook-module`: an Xposed-compatible module intended to be loaded by an LSPatch-compatible patching workflow. It is hard-allowlisted to package `com.orbit.cameralab` and substitutes Camera1 preview-callback byte arrays with clearly synthetic moving color bars.
 
-## Goal
+This is a non-root, app-scoped proof of concept. It is not a system camera replacement.
 
-Provide an opt-in, non-root camera test workflow for APKs that the device owner is authorized to modify. The first implementation target must be an Orbit-owned sample camera app. Do not claim compatibility with arbitrary third-party apps.
+## Build locally
 
-## Important platform constraints
+Requirements: JDK 17, Android SDK Platform 35, Android Build Tools 35.0.0, Gradle 8.11.1.
 
-- LSPatch is an APK repackaging/injection approach; it does not create a system-wide camera provider.
-- The patched target is a separately signed APK. Existing app data/signature relationships, updates, split APK delivery, integrity checks, and app-to-app signature permissions can prevent installation or operation.
-- The upstream LSPosed/LSPatch repository is archived. Pin and audit any maintained fork before depending on it; do not silently download executable artifacts from unverified sources.
-- Camera1 and Camera2 are different API surfaces. CameraX normally sits above Camera2. A hook that only intercepts `Camera.open()` does not implement Camera2 replacement.
-- Android camera frames are delivered through buffer/Surface pipelines. A reliable implementation must handle session lifecycle, sizes, formats, timestamps, orientation, rotation, backpressure, and resource cleanup.
-- LSPatch cannot patch the Android camera HAL or force unrelated unmodified apps to consume a virtual camera stream.
+From the repository root:
 
-## Safe initial scope
-
-1. Build an Orbit-owned camera demo app with an explicit test mode and a visible "Synthetic camera source" indicator.
-2. Add a local video/image source picker using Android's Storage Access Framework.
-3. Define a source abstraction that emits timestamped frames and owns its decoder lifecycle.
-4. Implement and test the Camera1 path only if the demo app uses Camera1.
-5. Implement Camera2 separately for the demo app's Camera2 path; do not infer Camera2 support from Camera1 tests.
-6. Add a package allowlist for the Orbit-owned demo target. Require an explicit user action to patch/install.
-7. Preserve the original APK and never overwrite it. Clearly label the patched output and explain that it has a different signing certificate.
-8. Add tests for pause/resume, rotation, frame pacing, decoder errors, permission denial, and app update/reinstall behavior.
-
-## Explicit non-goals
-
-- No root, Magisk, Zygisk, LSPosed system install, hidden API abuse, or privileged service.
-- No stealth installation, hiding the module, bypassing app integrity/security controls, or evading camera-use indicators.
-- No camera substitution intended to misrepresent a person's identity or presence in banking, payment, KYC, attendance, exam-proctoring, or other verification flows.
-- No promise that WhatsApp, IMO, Messenger, or other unmodified apps will accept the patched APK.
-
-## Proposed repository layout
-
-```
-docs/
-  LSPATCH_CAMERA_REPLACEMENT.md
-camera-lab/
-  README.md
-  demo-target/       # Orbit-owned camera test app
-  hook-module/       # package-scoped test hook, added after API audit
-  test-fixtures/     # synthetic clips and test metadata; no personal media
+```bash
+gradle --no-daemon -p camera-lab :demo-target:assembleDebug :hook-module:assembleDebug
 ```
 
-## Acceptance criteria
+APK outputs:
 
-- The unmodified Orbit app still builds and runs.
-- The demo target clearly displays when synthetic frames are active.
-- Only the explicitly allowlisted Orbit demo package is eligible for patching.
-- Camera1 and Camera2 are reported and tested independently.
-- The UI reports unsupported target APIs and patch/install failures honestly.
-- CI builds the existing Orbit APK and, once implemented, the demo target/module separately.
-- Device testing is recorded for the actual Android version and ABI; a successful CI build alone is not proof of camera replacement.
+- `camera-lab/demo-target/build/outputs/apk/debug/demo-target-debug.apk`
+- `camera-lab/hook-module/build/outputs/apk/debug/hook-module-debug.apk`
 
-## Next engineering step
+GitHub Actions workflow: [camera-lab.yml](../.github/workflows/camera-lab.yml). It builds both APKs on pushes to `feature/lspatch-camera-replacement` and manual dispatch.
 
-Audit the Orbit camera frame-source interfaces and create the Orbit-owned Camera1/Camera2 demo target before adding LSPatch injection. This keeps the first proof-of-concept testable and avoids breaking the existing application.
+## Test procedure
+
+1. Install Orbit Camera Lab Demo APK on a test phone.
+2. Open it and grant the Android Camera permission when prompted.
+3. Confirm the top Surface preview shows the physical camera and the lower callback output shows the physical camera image before patching.
+4. Use a trusted LSPatch-compatible manager and its documented module workflow to patch only the Orbit Camera Lab Demo APK with the Orbit Camera Lab Hook module.
+5. Install the patched demo as a separate test installation if Android allows it. Android package signing changes can prevent updating an existing install; back up app data first.
+6. Enable the module for the patched `com.orbit.cameralab` package, launch the demo, and check the callback output for moving synthetic color bars.
+7. The physical Surface preview is expected to remain the physical camera. Only callback byte arrays are replaced in this proof of concept.
+
+Never patch an app unless you own it or have explicit authorization to modify and test it. Keep the original APK unchanged.
+
+## Current technical limits
+
+- Camera1 callback APIs only: `setPreviewCallback`, `setOneShotPreviewCallback`, and `setPreviewCallbackWithBuffer`.
+- The hook replaces callback data only. It does not replace the native preview Surface or camera device.
+- Camera2 and CameraX are not implemented. They use different capture-session and image-delivery paths; a Camera1 hook does not imply Camera2 support.
+- The initial source is synthetic moving color bars, not MP4 decoding. A timestamped video-to-NV21 source is a later milestone.
+- Some apps do not use Camera1 callbacks, and some camera configurations use formats other than NV21. Those cases are unsupported.
+- Camera permission and a working physical camera are still required because the proof of concept hooks the callback path of an opened Camera1 device.
+- LSPatch upstream is archived. Audit the patch manager and module source before installing; do not install unsigned or untrusted third-party builds.
+- Repacking changes APK signing identity and may break signature permissions, app updates, split APKs, integrity checks, or app-specific security. No bypass is provided.
+
+## Safety and privacy
+
+The module has a fixed package allowlist for Orbit's own demo target. It does not hook other package names, hide camera use, suppress Android privacy indicators, or attempt to deceive identity, attendance, payment, banking, KYC, exam, or verification workflows. Test output is explicitly synthetic.
+
+## Next milestones
+
+1. Verify the two APKs build in CI.
+2. Verify the Camera1 callback replacement on a physical Android device.
+3. Add a video decoder that emits correctly sized NV21 frames with pacing and lifecycle cleanup.
+4. Add a separate Camera2 research spike only for an Orbit-owned test app, with explicit support boundaries and tests.
