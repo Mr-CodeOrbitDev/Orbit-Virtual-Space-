@@ -9,6 +9,9 @@ A non-root Android media workspace and camera-capability diagnostic starter for 
 - Media3 video preview with playback controls and repeat mode.
 - Image preview and rotation controls.
 - Runtime diagnostics for declared camera hardware features and the Android Virtual Device / virtual-camera capability APIs when exposed by the device.
+- Camera1/Camera2 physical hardware inventory for device diagnostics.
+- Rootless still-image and decoded-video frame-source interfaces for Orbit-owned preview/runtime surfaces.
+- Explicit platform-boundary documentation and an MI 9 / Android 11 test plan.
 - GitHub Actions debug APK build.
 
 ## Virtual camera compatibility: important platform boundary
@@ -39,6 +42,9 @@ GitHub Actions builds a debug APK on every push to `main` and on manual dispatch
 - `MainActivity.kt`: Compose UI and media/APK picker flows.
 - `ApkInspector.kt`: read-only APK metadata inspection.
 - `CameraCapabilityProbe.kt`: non-invasive device and platform capability detection.
+- `camera/`: Orbit-owned frame-source contract, still/video sources, and Camera1/Camera2 hardware diagnostics.
+- `docs/ROOTLESS_CAMERA_LIMITS.md`: supported scope and Android platform limitations.
+- `docs/CAMERA_API_TEST_PLAN.md`: target-device verification checklist.
 - `MediaPicker.kt`: SAF media selection and metadata.
 - `MediaPreview.kt`: Media3 video and image preview.
 - `NativeBridge.kt` / `native_renderer.cpp`: optional OpenGL ES capability probe scaffold.
