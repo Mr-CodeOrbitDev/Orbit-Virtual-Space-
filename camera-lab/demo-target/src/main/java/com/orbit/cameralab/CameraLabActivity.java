@@ -10,15 +10,15 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.io.IOException;
-import java.nio.ByteBuffer;
 
 @SuppressWarnings("deprecation")
 public final class CameraLabActivity extends Activity implements SurfaceHolder.Callback, Camera.PreviewCallback {
     private SurfaceView surfaceView;
     private TextView status;
+    private ImageView callbackOutput;
     private Camera camera;
     private Bitmap frameBitmap;
     private int frameWidth;
@@ -40,9 +40,18 @@ public final class CameraLabActivity extends Activity implements SurfaceHolder.C
         status.setTextColor(0xFFFFFFFF);
         status.setPadding(0, 16, 0, 16);
         surfaceView = new SurfaceView(this);
+        callbackOutput = new ImageView(this);
+        callbackOutput.setBackgroundColor(0xFF101827);
+        callbackOutput.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
         root.addView(status, new LinearLayout.LayoutParams(-1, -2));
         root.addView(surfaceView, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView outputTitle = new TextView(this);
+        outputTitle.setText("CALLBACK FRAME OUTPUT");
+        outputTitle.setTextColor(0xFF46E8F5);
+        outputTitle.setPadding(0, 10, 0, 6);
+        root.addView(outputTitle);
+        root.addView(callbackOutput, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView note = new TextView(this);
         note.setText("Authorized test target only. When the LSPatch module is enabled for this app, callback frames are replaced with a visible synthetic color-bar pattern. Surface preview itself remains the physical camera feed.");
         note.setTextColor(0xFFB7C6D8);
@@ -111,6 +120,7 @@ public final class CameraLabActivity extends Activity implements SurfaceHolder.C
             if (frameBitmap == null || frameBitmap.getWidth() != frameWidth || frameBitmap.getHeight() != frameHeight)
                 frameBitmap = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888);
             frameBitmap.setPixels(pixels, 0, frameWidth, 0, 0, frameWidth, frameHeight);
+            callbackOutput.setImageBitmap(frameBitmap);
             status.setText("Callback received • " + frameWidth + "×" + frameHeight + " • inspect for synthetic color bars");
         });
     }
