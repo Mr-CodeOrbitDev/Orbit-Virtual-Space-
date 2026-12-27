@@ -30,7 +30,7 @@ Do not describe the current APK inspector as an app clone feature.
 
 ## LSPatch camera replacement work
 
-Development is tracked on branch `feature/lspatch-camera-replacement`. The first milestone is an opt-in test path for an Orbit-owned camera demo app. This is **not** a system-wide camera provider and does not promise compatibility with arbitrary third-party apps. See [docs/LSPATCH_CAMERA_REPLACEMENT.md](docs/LSPATCH_CAMERA_REPLACEMENT.md) for constraints, scope, and acceptance criteria.
+Development is tracked on branch `feature/lspatch-camera-replacement`. A standalone Camera Lab proof of concept now contains an Orbit-owned Camera1 demo target and a package-allowlisted LSPatch/Xposed hook module that substitutes only callback frame bytes with synthetic color bars. It does not replace the native preview Surface, Camera2, CameraX, or the system camera provider. See [Camera Lab build and test instructions](docs/LSPATCH_CAMERA_REPLACEMENT.md) and the [Camera Lab source](camera-lab/). The project must pass CI and physical-device testing before compatibility can be claimed.
 
 ## Build
 
