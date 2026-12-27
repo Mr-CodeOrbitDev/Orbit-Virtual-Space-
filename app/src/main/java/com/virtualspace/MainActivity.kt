@@ -18,6 +18,7 @@ import com.virtualspace.media.PickedMedia
 import com.virtualspace.media.MediaPicker
 import com.virtualspace.media.CameraCapabilityProbe
 import com.virtualspace.container.ApkInspector
+import com.virtualspace.camera.CameraApiDiagnosticsProbe
 
 class MainActivity : ComponentActivity() {
     private var mediaCallback: ((Uri?) -> Unit)? = null
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 val context = LocalContext.current
                 val cameraReport = remember { CameraCapabilityProbe.inspect(context).asText() }
+                val cameraApiReport = remember { CameraApiDiagnosticsProbe.inspect(context).asText() }
                 var selected by remember { mutableStateOf<PickedMedia?>(null) }
                 var rotation by remember { mutableIntStateOf(0) }
                 var loop by remember { mutableStateOf(true) }
@@ -57,7 +59,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Text("Orbit Virtual Space", style = MaterialTheme.typography.headlineLarge)
                         Text(
-                            "Non-root media workspace • Android 16 capability check",
+                            "Non-root media workspace • Camera API diagnostics",
                             color = MaterialTheme.colorScheme.secondary
                         )
 
@@ -71,6 +73,18 @@ class MainActivity : ComponentActivity() {
                                 Text(
                                     "এই রিপোর্ট ডিভাইসের ঘোষিত camera feature এবং Android Virtual Device API পরীক্ষা করে। " +
                                         "এটি নিজে থেকে system camera provider চালু বা অন্য অ্যাপের camera feed পরিবর্তন করে না।",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                        }
+
+                        Card {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Camera1 / Camera2 Hardware Diagnostics", style = MaterialTheme.typography.titleLarge)
+                                Text(cameraApiReport, style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    "এই অংশ শুধু ফোনের physical camera inventory পরীক্ষা করে। এটি অন্য অ্যাপের camera stream পরিবর্তন বা virtual camera injection করে না।",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.secondary
                                 )
