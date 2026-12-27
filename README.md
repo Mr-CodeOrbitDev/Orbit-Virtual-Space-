@@ -28,6 +28,10 @@ The APK picker is intentionally an inspector only. This project does **not** yet
 
 Do not describe the current APK inspector as an app clone feature.
 
+## LSPatch camera replacement work
+
+Development is tracked on branch `feature/lspatch-camera-replacement`. The first milestone is an opt-in test path for an Orbit-owned camera demo app. This is **not** a system-wide camera provider and does not promise compatibility with arbitrary third-party apps. See [docs/LSPATCH_CAMERA_REPLACEMENT.md](docs/LSPATCH_CAMERA_REPLACEMENT.md) for constraints, scope, and acceptance criteria.
+
 ## Build
 
 1. Open the repository in Android Studio.
@@ -45,6 +49,7 @@ GitHub Actions builds a debug APK on every push to `main` and on manual dispatch
 - `camera/`: Orbit-owned frame-source contract, still/video sources, and Camera1/Camera2 hardware diagnostics.
 - `docs/ROOTLESS_CAMERA_LIMITS.md`: supported scope and Android platform limitations.
 - `docs/CAMERA_API_TEST_PLAN.md`: target-device verification checklist.
+- `docs/LSPATCH_CAMERA_REPLACEMENT.md`: non-root LSPatch camera replacement plan and constraints.
 - `MediaPicker.kt`: SAF media selection and metadata.
 - `MediaPreview.kt`: Media3 video and image preview.
 - `NativeBridge.kt` / `native_renderer.cpp`: optional OpenGL ES capability probe scaffold.
