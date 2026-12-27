@@ -3,14 +3,17 @@ package com.virtualspace.media
 import android.net.Uri
 import android.view.ViewGroup
 import android.widget.ImageView
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -21,7 +24,7 @@ fun MediaPreview(uri: Uri, isVideo: Boolean, rotation: Int, loop: Boolean) {
     val context = LocalContext.current
 
     if (isVideo) {
-        val player = remember(uri) {
+        val player = remember(uri, context) {
             ExoPlayer.Builder(context).build().apply {
                 setMediaItem(MediaItem.fromUri(uri))
                 repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
@@ -45,7 +48,7 @@ fun MediaPreview(uri: Uri, isVideo: Boolean, rotation: Int, loop: Boolean) {
                 .graphicsLayer { rotationZ = rotation.toFloat() },
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
-                    player = player
+                    this.player = player
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
@@ -65,6 +68,7 @@ fun MediaPreview(uri: Uri, isVideo: Boolean, rotation: Int, loop: Boolean) {
                 ImageView(viewContext).apply {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     setImageURI(uri)
+                    tag = uri
                 }
             },
             update = { imageView ->
