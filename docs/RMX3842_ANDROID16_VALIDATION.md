@@ -16,6 +16,12 @@ This document defines the first physical-device validation target for Orbit Virt
 4. Whether a platform virtual-camera capability query exists and returns a result.
 5. Whether the OS denies access due to missing privileged permission.
 
+## Android 16 virtual-camera API details
+
+Android 15 introduced virtual-camera support in the VirtualDevice framework, and Android 16 exposes virtual-device camera capability on the platform side. However, the newer static `VirtualDeviceManager.isVirtualCameraSupported()` query is documented as a later SDK extension, not an Android 16/API 36 baseline API. Orbit therefore probes it reflectively only when the method exists and otherwise reports the absence of that query rather than guessing.
+
+Creating a virtual device requires `android.permission.CREATE_VIRTUAL_DEVICE`. AOSP marks this permission as `internal|role`, and the creation API is a protected system API. A normal third-party APK cannot obtain this permission through a runtime permission prompt. A visible VirtualDeviceManager service or existing virtual-device metadata is not proof that Orbit can create its own device.
+
 ## What a positive diagnostic does not prove
 
 A visible API or a positive platform capability flag does not authorize this APK to create a VirtualDevice, register a virtual camera, or publish a camera HAL endpoint. Those operations depend on platform implementation and permissions. The app must show the distinction between "API detected" and "creation authorized".
