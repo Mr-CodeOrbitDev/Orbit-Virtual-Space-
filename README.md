@@ -1,6 +1,6 @@
 # Orbit Virtual Space
 
-A non-root Android media workspace and camera-capability diagnostic starter for Android 8.0+.
+A non-root Android media workspace and camera-capability diagnostic starter.
 
 ## Included in this repository
 
@@ -8,11 +8,15 @@ A non-root Android media workspace and camera-capability diagnostic starter for 
 - System Photo Picker / Storage Access Framework selection for local images and videos.
 - Media3 video preview with playback controls and repeat mode.
 - Image preview and rotation controls.
-- Runtime diagnostics for declared camera hardware features and the Android Virtual Device / virtual-camera capability APIs when exposed by the device.
+- Runtime diagnostics for declared camera hardware features and Android VirtualDevice / virtual-camera capability APIs when exposed by the device.
 - Camera1/Camera2 physical hardware inventory for device diagnostics.
 - Rootless still-image and decoded-video frame-source interfaces for Orbit-owned preview/runtime surfaces.
-- Explicit platform-boundary documentation and an MI 9 / Android 11 test plan.
+- Explicit platform-boundary documentation and an RMX3842 / Android 16 test plan.
 - GitHub Actions debug APK build.
+
+## Target device
+
+Primary validation target: **Realme 12 Pro 5G (RMX3842), Android 16 / API 36, ARM64**. Confirm the installed regional firmware and ABI on the handset before treating any capability as available.
 
 ## Virtual camera compatibility: important platform boundary
 
@@ -30,16 +34,16 @@ Do not describe the current APK inspector as an app clone feature.
 
 ## LSPatch camera replacement work
 
-Development is tracked on branch `feature/lspatch-camera-replacement`. A standalone Camera Lab proof of concept now contains an Orbit-owned Camera1 demo target and a package-allowlisted LSPatch/Xposed hook module that substitutes only callback frame bytes with synthetic color bars. It does not replace the native preview Surface, Camera2, CameraX, or the system camera provider. See [Camera Lab build and test instructions](docs/LSPATCH_CAMERA_REPLACEMENT.md) and the [Camera Lab source](camera-lab/). The project must pass CI and physical-device testing before compatibility can be claimed.
+Development is tracked on branch `feature/lspatch-camera-replacement`. A standalone Camera Lab proof of concept contains an Orbit-owned Camera1 demo target and a package-allowlisted LSPatch/Xposed hook module that substitutes only callback frame bytes with synthetic color bars. It does not replace the native preview Surface, Camera2, CameraX, or the system camera provider. See [Camera Lab build and test instructions](docs/LSPATCH_CAMERA_REPLACEMENT.md) and the [Camera Lab source](camera-lab/). The project must pass CI and physical-device testing before compatibility can be claimed.
 
 ## Build
 
 1. Open the repository in Android Studio.
 2. Use JDK 17.
-3. Install Android SDK Platform 35, Build Tools 35.0.0, CMake 3.22.1, and NDK 27.2.12479018.
+3. Install the Android SDK Platform required by the workflow, Build Tools, CMake 3.22.1, and the configured NDK.
 4. Sync Gradle and run the `:app` configuration.
 
-GitHub Actions builds a debug APK on every push to `main` and on manual dispatch. The artifact is named `VirtualSpace-Debug-APK`.
+GitHub Actions builds a debug APK on pushes to the configured branches and on manual dispatch. The artifact is named `VirtualSpace-Debug-APK`.
 
 ## Project structure
 
@@ -48,7 +52,7 @@ GitHub Actions builds a debug APK on every push to `main` and on manual dispatch
 - `CameraCapabilityProbe.kt`: non-invasive device and platform capability detection.
 - `camera/`: Orbit-owned frame-source contract, still/video sources, and Camera1/Camera2 hardware diagnostics.
 - `docs/ROOTLESS_CAMERA_LIMITS.md`: supported scope and Android platform limitations.
-- `docs/CAMERA_API_TEST_PLAN.md`: target-device verification checklist.
+- `docs/CAMERA_API_TEST_PLAN.md`: RMX3842 / Android 16 target-device verification checklist.
 - `docs/LSPATCH_CAMERA_REPLACEMENT.md`: non-root LSPatch camera replacement plan and constraints.
 - `MediaPicker.kt`: SAF media selection and metadata.
 - `MediaPreview.kt`: Media3 video and image preview.
@@ -56,4 +60,4 @@ GitHub Actions builds a debug APK on every push to `main` and on manual dispatch
 
 ## Device verification
 
-The runtime capability report is device-specific. Test on the target phone and check the displayed Virtual Device Manager and virtual-camera capability lines. The debug build alone does not validate camera publishing or compatibility with third-party apps.
+The runtime capability report is device-specific. Test on the RMX3842 handset and check the displayed VirtualDeviceManager and virtual-camera capability lines. The debug build alone does not validate camera publishing, isolated app execution, or compatibility with third-party apps.
