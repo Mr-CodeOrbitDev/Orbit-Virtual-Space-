@@ -64,10 +64,33 @@ class MainActivity : ComponentActivity() {
     private val apkPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            selectedApkUri = uri
+            apkInstallStatus = null
             apkInfo = ApkInspector.inspect(this, uri)
         }
     }
     private var apkInfo by mutableStateOf<String?>(null)
+    private var selectedApkUri by mutableStateOf<Uri?>(null)
+    private var apkInstallStatus by mutableStateOf<String?>(null)
+
+    private fun installSelectedApk() {
+        val uri = selectedApkUri ?: run {
+            apkInstallStatus = "Choose an APK file first."
+            return
+        }
+        val installIntent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(installIntent)
+            apkInstallStatus = "Android installer opened. Review the package details and confirm installation there."
+        } catch (_: android.content.ActivityNotFoundException) {
+            apkInstallStatus = "No compatible Android package installer was found on this device."
+        } catch (error: Exception) {
+            apkInstallStatus = "Could not open Android installer: ${error.message ?: "unknown error"}"
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -141,7 +164,9 @@ class MainActivity : ComponentActivity() {
                                         runCatching { InstalledAppRepository.launch(this@MainActivity, app) }
                                     },
                                     installedApps = installedApps,
-                                    apkInfo = apkInfo
+                                    apkInfo = apkInfo,
+                                    onInstallApk = { installSelectedApk() },
+                                    apkInstallStatus = apkInstallStatus
                                 )
                                 OrbitScreen.LIVE -> LiveScreen(
                                     selectedSource = selectedSource,
@@ -418,7 +443,9 @@ private fun VaultScreen(
     onAdd: () -> Unit,
     onLaunch: (InstalledApp) -> Unit,
     installedApps: List<InstalledApp>,
-    apkInfo: String?
+    apkInfo: String?,
+    onInstallApk: () -> Unit,
+    apkInstallStatus: String?
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader("App Vault", onBack, onAdd, Icons.Rounded.Add)
@@ -463,6 +490,12 @@ private fun VaultScreen(
         }
         OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) {
             Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Import APK for inspection")
+        }
+        if (apkInfo != null) {
+            Button(onClick = onInstallApk, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) {
+                Icon(Icons.Rounded.InstallMobile, null); Spacer(Modifier.width(8.dp)); Text("Continue to Android Installer")
+            }
+            apkInstallStatus?.let { InfoCard("Installation status", it) }
         }
         GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp, padding = 15.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
