@@ -70,3 +70,15 @@ Until the above gates pass:
 - Camera capability probes report platform/device availability, not permission to publish a virtual camera.
 
 This audit intentionally preserves Orbit's current UI and prevents unsupported virtualization/camera claims.
+
+
+## Port phase 1 completed: Orbit engine boundary
+
+The Orbit repository now contains an isolated `:virtualization-engine` Android library module:
+- `VirtualAppEngine` defines install/list/launch/stop/uninstall operations independently of Compose UI.
+- `EngineStatus` and `EngineAvailability` expose readiness without implying that a runtime is present.
+- `UnavailableVirtualAppEngine` is the fail-closed implementation. It rejects virtual operations and never silently falls back to launching a package in the host profile.
+- App Vault displays the engine readiness state. Existing installed-app shortcuts remain explicitly host-profile shortcuts.
+- The module is included from `settings.gradle.kts` and consumed by the app module.
+
+**This is an integration seam, not the VirtualApp runtime port.** No CodeOrbit-CAM Java/AIDL/JNI runtime sources have been vendored or executed yet. The next phase is source migration and API 35/36 compatibility work, beginning with manifest/provider/stub inventory and native ABI/build migration.
