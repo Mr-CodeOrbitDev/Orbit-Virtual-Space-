@@ -27,16 +27,10 @@ class VirtualCameraMediaSource private constructor(
     fun frameAt(positionMs: Long, loop: Boolean = true): CameraFrame? {
         val raw = if (retriever != null) {
             if (durationMs <= 0L) return null
-            val normalized = if (loop) {
-                ((positionMs % durationMs) + durationMs) % durationMs
-            } else {
-                positionMs.coerceIn(0L, max(0L, durationMs - 1L))
-            }
-            retriever.getFrameAtTime(normalized * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST)
-                ?: return null
-        } else {
-            stillImage ?: return null
-        }
+            val normalized = if (loop) ((positionMs % durationMs) + durationMs) % durationMs
+                else positionMs.coerceIn(0L, max(0L, durationMs - 1L))
+            retriever.getFrameAtTime(normalized * 1_000L, MediaMetadataRetriever.OPTION_CLOSEST) ?: return null
+        } else stillImage ?: return null
 
         val rotated = rotateIfNeeded(raw, rotationDegrees)
         val evenWidth = rotated.width and -2
@@ -52,7 +46,6 @@ class VirtualCameraMediaSource private constructor(
         } else rotated
         val bytes = Nv21Converter.fromBitmap(normalizedBitmap)
         val result = CameraFrame(evenWidth, evenHeight, positionMs, bytes)
-
         if (normalizedBitmap !== rotated && normalizedBitmap !== raw && normalizedBitmap !== stillImage) normalizedBitmap.recycle()
         if (rotated !== raw && rotated !== stillImage) rotated.recycle()
         if (raw !== stillImage) raw.recycle()
@@ -86,7 +79,6 @@ class VirtualCameraMediaSource private constructor(
                     throw error
                 }
             }
-
             val image = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                 ?: throw IllegalArgumentException("Selected image could not be decoded.")
             return VirtualCameraMediaSource(null, image, 0L, 0)
@@ -97,16 +89,20 @@ class VirtualCameraMediaSource private constructor(
 /** Converts ARGB pixels to NV21: Y plane followed by interleaved VU chroma. */
 internal object Nv21Converter {
     fun fromBitmap(bitmap: Bitmap): ByteArray {
-        val width = bitmap.width
-        val height = bitmap.height
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return fromArgb(bitmap.width, bitmap.height, pixels)
+    }
+
+    fun fromArgb(width: Int, height: Int, pixels: IntArray): ByteArray {
         require(width >= 2 && height >= 2 && width % 2 == 0 && height % 2 == 0) {
             "NV21 requires positive even image dimensions."
         }
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        require(pixels.size >= width * height) { "ARGB pixel buffer is too small." }
         val output = ByteArray(width * height * 3 / 2)
         var yIndex = 0
         var uvIndex = width * height
+
         for (row in 0 until height) {
             for (column in 0 until width) {
                 val color = pixels[row * width + column]
@@ -115,12 +111,27 @@ internal object Nv21Converter {
                 val blue = color and 0xFF
                 val y = ((66 * red + 129 * green + 25 * blue + 128) shr 8) + 16
                 output[yIndex++] = y.coerceIn(0, 255).toByte()
-                if (row % 2 == 0 && column % 2 == 0) {
-                    val u = ((-38 * red - 74 * green + 112 * blue + 128) shr 8) + 128
-                    val v = ((112 * red - 94 * green - 18 * blue + 128) shr 8) + 128
-                    output[uvIndex++] = v.coerceIn(0, 255).toByte()
-                    output[uvIndex++] = u.coerceIn(0, 255).toByte()
+            }
+        }
+
+        for (row in 0 until height step 2) {
+            for (column in 0 until width step 2) {
+                var red = 0
+                var green = 0
+                var blue = 0
+                for (dy in 0..1) for (dx in 0..1) {
+                    val color = pixels[(row + dy) * width + column + dx]
+                    red += (color shr 16) and 0xFF
+                    green += (color shr 8) and 0xFF
+                    blue += color and 0xFF
                 }
+                red /= 4
+                green /= 4
+                blue /= 4
+                val u = ((-38 * red - 74 * green + 112 * blue + 128) shr 8) + 128
+                val v = ((112 * red - 94 * green - 18 * blue + 128) shr 8) + 128
+                output[uvIndex++] = v.coerceIn(0, 255).toByte()
+                output[uvIndex++] = u.coerceIn(0, 255).toByte()
             }
         }
         return output
