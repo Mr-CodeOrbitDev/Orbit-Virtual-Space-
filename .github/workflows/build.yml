@@ -45,7 +45,7 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Run Unit Tests
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: gradle --no-daemon :virtualization-engine:testDebugUnitTest :app:testDebugUnitTest
 
       - name: Build Debug APK
         run: gradle --no-daemon :app:assembleDebug
