@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.virtualspace.camera.CameraApiDiagnosticsProbe
 import com.virtualspace.container.ApkInspector
+import com.virtualspace.container.InstalledApp
+import com.virtualspace.container.InstalledAppRepository
 import com.virtualspace.media.CameraCapabilityProbe
 import com.virtualspace.media.MediaPicker
 import com.virtualspace.media.MediaPreview
@@ -92,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val cameraReport = remember { CameraCapabilityProbe.inspect(context).asText() }
                 val apiReport = remember { CameraApiDiagnosticsProbe.inspect(context).asText() }
+                val installedApps = remember { InstalledAppRepository.load(context) }
 
                 Box(
                     Modifier.fillMaxSize().background(
@@ -134,7 +137,10 @@ class MainActivity : ComponentActivity() {
                                 OrbitScreen.VAULT -> VaultScreen(
                                     onBack = { screen = OrbitScreen.HOME },
                                     onAdd = { showAddApp = true },
-                                    onLaunch = { name -> selectedApp = name; screen = OrbitScreen.LIVE },
+                                    onLaunch = { app ->
+                                        runCatching { InstalledAppRepository.launch(this@MainActivity, app) }
+                                    },
+                                    installedApps = installedApps,
                                     apkInfo = apkInfo
                                 )
                                 OrbitScreen.LIVE -> LiveScreen(
@@ -214,14 +220,20 @@ class MainActivity : ComponentActivity() {
                         AlertDialog(
                             onDismissRequest = { showAddApp = false },
                             containerColor = Color(0xFF0A2738),
-                            title = { Text("Add app to workspace", color = Color.White, fontWeight = FontWeight.Bold) },
+                            title = { Text("Add to App Vault", color = Color.White, fontWeight = FontWeight.Bold) },
                             text = {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Choose an installed app to open normally. App cloning/virtualized execution is not enabled in this build.", color = Muted, fontSize = 12.sp)
-                                    listOf("WhatsApp", "Telegram", "Instagram", "Messenger", "TikTok").forEach { name ->
-                                        TextButton(onClick = { selectedApp = name; showAddApp = false; screen = OrbitScreen.VAULT }) {
-                                            Text(name, color = Cyan)
-                                        }
+                                    Text("Import an APK to inspect its package metadata. Installing it uses Android's own installer and confirmation; it will not run inside an isolated Orbit container.", color = Muted, fontSize = 12.sp)
+                                    Button(
+                                        onClick = {
+                                            showAddApp = false
+                                            apkPicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream"))
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)
+                                    ) {
+                                        Icon(Icons.Rounded.UploadFile, null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Choose APK")
                                     }
                                 }
                             },
@@ -404,10 +416,10 @@ private fun FeatureCard(feature: Feature, modifier: Modifier = Modifier) {
 private fun VaultScreen(
     onBack: () -> Unit,
     onAdd: () -> Unit,
-    onLaunch: (String) -> Unit,
+    onLaunch: (InstalledApp) -> Unit,
+    installedApps: List<InstalledApp>,
     apkInfo: String?
 ) {
-    val apps = listOf("WhatsApp", "Telegram", "Instagram")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader("App Vault", onBack, onAdd, Icons.Rounded.Add)
         Row(
@@ -416,26 +428,41 @@ private fun VaultScreen(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("APP WORKSPACE", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("Your installed app library", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text("Apps open through Android normally. Virtualized cloning is not active yet.", color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+                Text("Installed app shortcuts", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("Launches apps through Android. Isolated cloning is not available in this build.", color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
             }
             Icon(Icons.Rounded.Shield, null, tint = Cyan, modifier = Modifier.size(42.dp))
         }
-        Text("App shortcuts", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            apps.forEachIndexed { index, name ->
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Glass.copy(alpha = .78f)).border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(17.dp)).clickable { onLaunch(name) }.padding(vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Apps on this device", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("${installedApps.size} found", color = Cyan, fontSize = 10.sp)
+        }
+        if (installedApps.isEmpty()) {
+            InfoCard("No launcher apps found", "Android did not return any launcher-visible apps for this profile.")
+        } else {
+            installedApps.forEach { app ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                        .background(Glass.copy(alpha = .78f))
+                        .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(15.dp))
+                        .clickable { onLaunch(app) }
+                        .padding(horizontal = 13.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(listOf(Icons.Rounded.Chat, Icons.Rounded.Send, Icons.Rounded.PhotoCamera)[index], null, tint = listOf(Emerald, Color(0xFF38BDF8), Color(0xFFF472B6))[index], modifier = Modifier.size(30.dp))
-                    Text(name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Cyan.copy(alpha = .15f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Android, null, tint = Cyan, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(app.label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(app.packageName, color = Muted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Rounded.OpenInNew, null, tint = Cyan, modifier = Modifier.size(17.dp))
                 }
             }
         }
         OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) {
-            Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add app shortcut")
+            Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Import APK for inspection")
         }
         GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp, padding = 15.dp) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
