@@ -4,7 +4,8 @@ A non-root Android media workspace and camera-capability diagnostic starter.
 
 ## Included in this repository
 
-- APK metadata inspection using Android's package parser. APKs are not installed, executed, modified, or cloned.
+- App Vault enumerates launcher-visible installed apps through Android package visibility and launches them normally in the host Android profile.
+- APK metadata inspection using Android's package parser. Imported APKs are inspected only; they are not installed, executed, modified, or cloned by Orbit.
 - System Photo Picker / Storage Access Framework selection for local images and videos.
 - Media3 video preview with playback controls and repeat mode.
 - Image preview and rotation controls.
@@ -26,11 +27,11 @@ Android's platform virtual-camera stack is built around a virtual-camera HAL/ser
 
 The capability panel reports what can be detected at runtime. A positive platform capability report is not, by itself, proof that this app has permission to create a virtual device or publish a virtual camera.
 
-## APK import and app isolation
+## App Vault and APK import
 
-The APK picker is intentionally an inspector only. This project does **not** yet implement a general-purpose Android app virtualization runtime. An APK file cannot be safely cloned into an independent Android UID/sandbox by simply parsing its manifest or launching its activities from this app. A true app-container product requires a separately engineered runtime, package/resource loading, process and storage isolation, lifecycle management, permission mediation, and compatibility work. Android's normal SDK does not let an ordinary app impersonate the package installer or grant another app arbitrary runtime privileges.
+App Vault now lists launcher-visible apps on the device and opens them through Android's normal launch intents. The APK picker is an inspector only. Imported APKs are not installed or executed by Orbit. This project does **not** yet implement a general-purpose Android app virtualization runtime. An APK file cannot be safely cloned into an independent Android UID/sandbox by simply parsing its manifest or launching its activities from this app. A true app-container product requires a separately engineered runtime, package/resource loading, process and storage isolation, lifecycle management, permission mediation, and compatibility work. Android's normal SDK does not let an ordinary app impersonate the package installer or grant another app arbitrary runtime privileges.
 
-Do not describe the current APK inspector as an app clone feature.
+Do not describe the App Vault launcher or APK inspector as an app clone feature.
 
 ## LSPatch camera replacement work
 
@@ -49,6 +50,7 @@ GitHub Actions builds a debug APK on pushes to the configured branches and on ma
 
 - `MainActivity.kt`: Compose UI and media/APK picker flows.
 - `ApkInspector.kt`: read-only APK metadata inspection.
+- `InstalledAppRepository.kt`: launcher-visible app discovery and normal host-profile launching.
 - `CameraCapabilityProbe.kt`: non-invasive device and platform capability detection.
 - `camera/`: Orbit-owned frame-source contract, still/video sources, and Camera1/Camera2 hardware diagnostics.
 - `docs/ROOTLESS_CAMERA_LIMITS.md`: supported scope and Android platform limitations.
