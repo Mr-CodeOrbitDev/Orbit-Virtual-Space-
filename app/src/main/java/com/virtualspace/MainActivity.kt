@@ -493,7 +493,7 @@ private fun VaultScreen(
         }
         if (apkInfo != null) {
             Button(onClick = onInstallApk, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) {
-                Icon(Icons.Rounded.InstallMobile, null); Spacer(Modifier.width(8.dp)); Text("Continue to Android Installer")
+                Icon(Icons.Rounded.Android, null); Spacer(Modifier.width(8.dp)); Text("Continue to Android Installer")
             }
             apkInstallStatus?.let { InfoCard("Installation status", it) }
         }
