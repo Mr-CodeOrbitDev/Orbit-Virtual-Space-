@@ -82,3 +82,13 @@ The Orbit repository now contains an isolated `:virtualization-engine` Android l
 - The module is included from `settings.gradle.kts` and consumed by the app module.
 
 **This is an integration seam, not the VirtualApp runtime port.** No CodeOrbit-CAM Java/AIDL/JNI runtime sources have been vendored or executed yet. The next phase is source migration and API 35/36 compatibility work, beginning with manifest/provider/stub inventory and native ABI/build migration.
+
+
+### Additional camera-hook finding (source-level clarification)
+
+A deeper native-source inspection found a Camera1 hook path that the initial tree-level scan did not expose:
+- `NativeMethods.init()` reflectively searches several legacy `android.hardware.Camera.native_setup(...)` signatures.
+- `NativeEngine.launchEngine()` passes that reflected method and a signature selector into JNI.
+- `VMPatch.cpp` replaces the native function pointer and rewrites the package-name argument to the Orbit/CodeOrbit host package before calling the original camera setup method.
+
+This is **not a virtual camera source**. It does not supply frames, replace the Camera HAL/provider, or implement Camera2/CameraX. It is a low-level Camera1 native-setup/package-identity hook that depends on ART method-layout/native-function offsets. The source itself skips hooking when it cannot determine a native offset or detects a translation layer. That makes it especially important to validate on API 36/ARM64 before enabling it; it must remain disabled by default until verified.
