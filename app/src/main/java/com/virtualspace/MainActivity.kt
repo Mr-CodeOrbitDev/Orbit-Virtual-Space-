@@ -41,6 +41,7 @@ import com.virtualspace.media.CameraCapabilityProbe
 import com.virtualspace.media.MediaPicker
 import com.virtualspace.media.MediaPreview
 import com.virtualspace.media.PickedMedia
+import com.virtualspace.engine.VirtualAppEngineProvider
 
 private val Deep = Color(0xFF03151E)
 private val DeepBlue = Color(0xFF06394E)
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
                 val cameraReport = remember { CameraCapabilityProbe.inspect(context).asText() }
                 val apiReport = remember { CameraApiDiagnosticsProbe.inspect(context).asText() }
                 val installedApps = remember { InstalledAppRepository.load(context) }
+                val engineStatus = remember { VirtualAppEngineProvider.create().status() }
 
                 Box(
                     Modifier.fillMaxSize().background(
@@ -164,6 +166,7 @@ class MainActivity : ComponentActivity() {
                                         runCatching { InstalledAppRepository.launch(this@MainActivity, app) }
                                     },
                                     installedApps = installedApps,
+                                    engineStatus = engineStatus,
                                     apkInfo = apkInfo,
                                     onInstallApk = { installSelectedApk() },
                                     apkInstallStatus = apkInstallStatus
@@ -443,12 +446,26 @@ private fun VaultScreen(
     onAdd: () -> Unit,
     onLaunch: (InstalledApp) -> Unit,
     installedApps: List<InstalledApp>,
+    engineStatus: com.virtualspace.engine.EngineStatus,
     apkInfo: String?,
     onInstallApk: () -> Unit,
     apkInstallStatus: String?
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeader("App Vault", onBack, onAdd, Icons.Rounded.Add)
+        GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp, padding = 14.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Memory, null, tint = Cyan, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Virtual runtime", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("NOT READY", color = Color(0xFFFBBF24), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(engineStatus.detail, color = Muted, fontSize = 9.sp, lineHeight = 13.sp)
+                Text("Virtual app install and launch are disabled until the engine passes API 35/36 validation.", color = Muted, fontSize = 9.sp)
+            }
+        }
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Cyan.copy(alpha = .2f), GlassDark))).border(1.dp, Cyan.copy(alpha = .3f), RoundedCornerShape(20.dp)).padding(15.dp),
             verticalAlignment = Alignment.CenterVertically
