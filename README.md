@@ -33,6 +33,10 @@ App Vault now lists launcher-visible apps on the device and opens them through A
 
 Do not describe the App Vault launcher or APK inspector as an app clone feature.
 
+## CodeOrbit-CAM engine integration audit
+
+The candidate VirtualApp-derived engine has been reviewed for integration risks. It is not yet embedded in Orbit: its legacy Android build, host application shell, Android 14–16 runtime risks, and lack of a camera-feed replacement implementation require a staged port. See [the integration audit](docs/CODEORBIT_CAM_INTEGRATION_AUDIT.md). Do not treat the existing App Vault or media preview as virtual app execution or camera injection.
+
 ## LSPatch camera replacement work
 
 Development is tracked on branch `feature/lspatch-camera-replacement`. A standalone Camera Lab proof of concept contains an Orbit-owned Camera1 demo target and a package-allowlisted LSPatch/Xposed hook module that substitutes only callback frame bytes with synthetic color bars. It does not replace the native preview Surface, Camera2, CameraX, or the system camera provider. See [Camera Lab build and test instructions](docs/LSPATCH_CAMERA_REPLACEMENT.md) and the [Camera Lab source](camera-lab/). The project must pass CI and physical-device testing before compatibility can be claimed.
