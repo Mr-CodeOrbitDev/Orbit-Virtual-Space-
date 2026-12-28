@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "VirtualSpace"
-include(":app")
+include(":app", ":virtualization-engine")
