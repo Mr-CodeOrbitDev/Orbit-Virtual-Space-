@@ -24,9 +24,11 @@ The target test device is Realme 12 Pro 5G (RMX3842), Android 16 / API 36. The e
 
 Orbit must treat VirtualDeviceManager and virtual-camera checks as capability diagnostics, not as an authorization bypass. If the service is absent or access is denied, report that limitation clearly.
 
-## Not implemented
+## App Vault behavior and not implemented runtime
 
-The current APK inspector only parses APK metadata. It does not install or execute imported APKs in a separate UID/sandbox. A general-purpose app virtualization runtime requires package/resource loading, process and storage isolation, activity/task and service lifecycle handling, permission mediation, and extensive compatibility testing. The public Android SDK does not provide a drop-in API for this.
+App Vault can enumerate launcher-visible apps and launch them normally in the host Android profile. The APK picker only parses APK metadata. Neither feature creates a private app instance.
+
+The current build does not implement: It does not install or execute imported APKs in a separate UID/sandbox. A general-purpose app virtualization runtime requires package/resource loading, process and storage isolation, activity/task and service lifecycle handling, permission mediation, and extensive compatibility testing. The public Android SDK does not provide a drop-in API for this.
 
 No root, LSPosed, Zygisk, hidden APIs, or privileged permissions are assumed by the supported Orbit app.
 
